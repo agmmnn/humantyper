@@ -1,0 +1,401 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 430" width="880" height="430" role="img" aria-label="HumanTyper biomechanical typing demonstration and cadence telemetry">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b0f17"/>
+      <stop offset="100%" stop-color="#0f1520"/>
+    </linearGradient>
+    <linearGradient id="barGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="barBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+
+    <!-- Typing reveal clipPaths (10s cycle) -->
+    <clipPath id="clipL1a">
+      <rect class="reveal-l1a" x="56" y="86" width="0" height="24"/>
+    </clipPath>
+    <clipPath id="clipL1b">
+      <rect class="reveal-l1b" x="56" y="86" width="0" height="24"/>
+    </clipPath>
+    <clipPath id="clipL2">
+      <rect class="reveal-l2" x="56" y="114" width="0" height="24"/>
+    </clipPath>
+    <clipPath id="clipL3">
+      <rect class="reveal-l3" x="56" y="142" width="0" height="24"/>
+    </clipPath>
+    <clipPath id="clipL4">
+      <rect class="reveal-l4" x="56" y="170" width="0" height="24"/>
+    </clipPath>
+
+    <style>
+      .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; }
+      .kw { fill: #c084fc; }
+      .fn { fill: #60a5fa; }
+      .var { fill: #e2e8f0; }
+      .type { fill: #34d399; }
+      .punc { fill: #94a3b8; }
+      .typo-err { fill: #fca5a5; text-decoration: underline; }
+      .ln { fill: #475569; font-size: 12px; }
+      .code { font-size: 13px; }
+
+      /* Line 1a: "async functino" typed then hidden when corrected */
+      .l1a-group {
+        animation: showL1a 10s linear infinite;
+      }
+      @keyframes showL1a {
+        0%, 24.9% { opacity: 1; }
+        25%, 100% { opacity: 0; }
+      }
+      .reveal-l1a {
+        animation: widthL1a 10s linear infinite;
+      }
+      @keyframes widthL1a {
+        0% { width: 0px; }
+        16% { width: 112px; }
+        25%, 100% { width: 112px; }
+      }
+
+      /* Line 1b: corrected "async function verify(sig: string) {" */
+      .l1b-group {
+        animation: showL1b 10s linear infinite;
+      }
+      @keyframes showL1b {
+        0%, 24.9% { opacity: 0; }
+        25%, 94% { opacity: 1; }
+        97%, 100% { opacity: 0; }
+      }
+      .reveal-l1b {
+        animation: widthL1b 10s linear infinite;
+      }
+      @keyframes widthL1b {
+        0%, 25% { width: 95px; }
+        29% { width: 112px; }
+        46% { width: 288px; }
+        100% { width: 288px; }
+      }
+
+      /* Line 2: after thinking pause (46% -> 55%) */
+      .reveal-l2 {
+        animation: widthL2 10s linear infinite;
+      }
+      @keyframes widthL2 {
+        0%, 55% { width: 0px; }
+        73% { width: 304px; }
+        94% { width: 304px; }
+        97%, 100% { width: 0px; }
+      }
+
+      /* Line 3 */
+      .reveal-l3 {
+        animation: widthL3 10s linear infinite;
+      }
+      @keyframes widthL3 {
+        0%, 76% { width: 0px; }
+        84% { width: 100px; }
+        94% { width: 100px; }
+        97%, 100% { width: 0px; }
+      }
+
+      /* Line 4 */
+      .reveal-l4 {
+        animation: widthL4 10s linear infinite;
+      }
+      @keyframes widthL4 {
+        0%, 86% { width: 0px; }
+        88% { width: 14px; }
+        94% { width: 14px; }
+        97%, 100% { width: 0px; }
+      }
+
+      /* Blinking status pills inside editor */
+      .pill-typo { animation: fadeTypo 10s ease infinite; }
+      @keyframes fadeTypo {
+        0%, 15% { opacity: 0; }
+        17%, 29% { opacity: 1; }
+        32%, 100% { opacity: 0; }
+      }
+      .pill-pause { animation: fadePause 10s ease infinite; }
+      @keyframes fadePause {
+        0%, 45% { opacity: 0; }
+        47%, 55% { opacity: 1; }
+        58%, 100% { opacity: 0; }
+      }
+      .pill-roll { animation: fadeRoll 10s ease infinite; }
+      @keyframes fadeRoll {
+        0%, 59% { opacity: 0; }
+        62%, 75% { opacity: 1; }
+        79%, 100% { opacity: 0; }
+      }
+      .pill-done { animation: fadeDone 10s ease infinite; }
+      @keyframes fadeDone {
+        0%, 87% { opacity: 0; }
+        89%, 95% { opacity: 1; }
+        98%, 100% { opacity: 0; }
+      }
+
+      /* Blinking caret */
+      .caret {
+        animation: blinkCaret 0.9s steps(2, start) infinite, moveCaret 10s linear infinite;
+      }
+      @keyframes blinkCaret {
+        0%, 50% { opacity: 1; }
+        51%, 100% { opacity: 0; }
+      }
+      @keyframes moveCaret {
+        0% { transform: translate(56px, 89px); }
+        16%, 24.8% { transform: translate(167px, 89px); }
+        25% { transform: translate(151px, 89px); }
+        29% { transform: translate(167px, 89px); }
+        46%, 55% { transform: translate(342px, 89px); }
+        55.1% { transform: translate(56px, 117px); }
+        73%, 75.9% { transform: translate(358px, 117px); }
+        76% { transform: translate(56px, 145px); }
+        84%, 85.9% { transform: translate(153px, 145px); }
+        86% { transform: translate(56px, 173px); }
+        88%, 95% { transform: translate(67px, 173px); }
+        100% { transform: translate(56px, 89px); }
+      }
+
+      /* Telemetry bar animations */
+      .mbar { transform-box: fill-box; transform-origin: left center; }
+      .mb1 { animation: fillBar 10s ease-out infinite; }
+      .mb2 { animation: fillBar 10s ease-out infinite; animation-delay: 0.12s; }
+      .mb3 { animation: fillBar 10s ease-out infinite; animation-delay: 0.24s; }
+      .mb4 { animation: fillBar 10s ease-out infinite; animation-delay: 0.36s; }
+      .mb5 { animation: fillBar 10s ease-out infinite; animation-delay: 0.48s; }
+      .mb6 { animation: fillBar 10s ease-out infinite; animation-delay: 0.60s; }
+      @keyframes fillBar {
+        0%, 8% { transform: scaleX(0.15); }
+        35%, 94% { transform: scaleX(1); }
+        98%, 100% { transform: scaleX(0.15); }
+      }
+
+      /* Timeline sweep playhead */
+      .playhead {
+        animation: sweep 10s linear infinite;
+      }
+      @keyframes sweep {
+        0% { transform: translateX(0px); opacity: 0.9; }
+        94% { transform: translateX(656px); opacity: 0.9; }
+        97%, 100% { transform: translateX(0px); opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <!-- Outer Window Frame -->
+  <rect x="1" y="1" width="878" height="428" rx="16" fill="url(#bgGrad)" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>
+
+  <!-- macOS Titlebar -->
+  <circle cx="22" cy="22" r="5.5" fill="#ef4444" opacity="0.85"/>
+  <circle cx="40" cy="22" r="5.5" fill="#f59e0b" opacity="0.85"/>
+  <circle cx="58" cy="22" r="5.5" fill="#10b981" opacity="0.85"/>
+  <text x="80" y="26" class="sans" font-size="12.5" font-weight="600" fill="#cbd5e1">HumanTyper</text>
+  <text x="163" y="26" class="mono" font-size="11.5" fill="#64748b">· biomechanical cadence simulation (profile: developer)</text>
+  <line x1="16" y1="42" x2="864" y2="42" stroke="rgba(255,255,255,0.08)"/>
+
+  <!-- LEFT PANEL: LIVE EDITOR -->
+  <rect x="18" y="54" width="464" height="206" rx="12" fill="#0d1117" stroke="rgba(255,255,255,0.09)"/>
+  <text x="32" y="72" class="sans" font-size="10.5" font-weight="700" fill="#64748b" letter-spacing="0.06em">ACTIVE macOS EDITOR — LIVE CGEvent INJECTION</text>
+
+  <!-- Line numbers -->
+  <text x="36" y="102" class="mono ln">1</text>
+  <text x="36" y="130" class="mono ln">2</text>
+  <text x="36" y="158" class="mono ln">3</text>
+  <text x="36" y="186" class="mono ln">4</text>
+
+  <!-- Line 1a (typo before correction) -->
+  <g class="l1a-group" clip-path="url(#clipL1a)">
+    <text x="56" y="102" class="mono code">
+      <tspan class="kw">async</tspan><tspan class="var"> </tspan><tspan class="kw">functi</tspan><tspan class="typo-err">no</tspan>
+    </text>
+  </g>
+
+  <!-- Line 1b (corrected) -->
+  <g class="l1b-group" clip-path="url(#clipL1b)">
+    <text x="56" y="102" class="mono code">
+      <tspan class="kw">async</tspan><tspan class="var"> </tspan><tspan class="kw">function</tspan><tspan class="var"> </tspan><tspan class="fn">verify</tspan><tspan class="punc">(</tspan><tspan class="var">sig</tspan><tspan class="punc">: </tspan><tspan class="type">string</tspan><tspan class="punc">) {</tspan>
+    </text>
+  </g>
+
+  <!-- Line 2 -->
+  <g clip-path="url(#clipL2)">
+    <text x="56" y="130" class="mono code">
+      <tspan class="var">  </tspan><tspan class="kw">const</tspan><tspan class="var"> ok </tspan><tspan class="punc">=</tspan><tspan class="var"> </tspan><tspan class="fn">hmacEqual</tspan><tspan class="punc">(</tspan><tspan class="var">sig</tspan><tspan class="punc">, </tspan><tspan class="var">expected</tspan><tspan class="punc">);</tspan>
+    </text>
+  </g>
+
+  <!-- Line 3 -->
+  <g clip-path="url(#clipL3)">
+    <text x="56" y="158" class="mono code">
+      <tspan class="var">  </tspan><tspan class="kw">return</tspan><tspan class="var"> ok</tspan><tspan class="punc">;</tspan>
+    </text>
+  </g>
+
+  <!-- Line 4 -->
+  <g clip-path="url(#clipL4)">
+    <text x="56" y="186" class="mono code">
+      <tspan class="punc">}</tspan>
+    </text>
+  </g>
+
+  <!-- Animated Cursor -->
+  <rect class="caret" x="0" y="0" width="2" height="16" rx="1" fill="#3b82f6"/>
+
+  <!-- Event Callout Badges inside Editor (full inner width, zero text overflow) -->
+  <g class="pill-typo">
+    <rect x="32" y="218" width="436" height="28" rx="8" fill="rgba(239,68,68,0.12)" stroke="rgba(239,68,68,0.4)"/>
+    <text x="44" y="236" class="mono" font-size="11.5" fill="#fca5a5">transposition: "functino" → BS×2 → "function"</text>
+  </g>
+  <g class="pill-pause">
+    <rect x="32" y="218" width="436" height="28" rx="8" fill="rgba(245,158,11,0.12)" stroke="rgba(245,158,11,0.4)"/>
+    <text x="44" y="236" class="mono" font-size="11.5" fill="#fcd34d">semantic pause after '{' · 820 ms</text>
+  </g>
+  <g class="pill-roll">
+    <rect x="32" y="218" width="436" height="28" rx="8" fill="rgba(59,130,246,0.14)" stroke="rgba(59,130,246,0.45)"/>
+    <text x="44" y="236" class="mono" font-size="11.5" fill="#93c5fd">alternating-hand rollover · keyDown(e) &lt; keyUp(h)</text>
+  </g>
+  <g class="pill-done">
+    <rect x="32" y="218" width="436" height="28" rx="8" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.45)"/>
+    <text x="44" y="236" class="mono" font-size="11.5" fill="#6ee7b7">dispatched · 0 stuck modifiers · Esc ready</text>
+  </g>
+
+  <!-- RIGHT PANEL: CADENCE TELEMETRY -->
+  <rect x="498" y="54" width="364" height="206" rx="12" fill="#11161f" stroke="rgba(255,255,255,0.09)"/>
+  <text x="514" y="74" class="sans" font-size="10.5" font-weight="700" fill="#64748b" letter-spacing="0.06em">CADENCE TELEMETRY</text>
+
+  <text x="514" y="108" class="sans" font-size="30" font-weight="700" fill="#34d399">0.94</text>
+  <rect x="586" y="88" width="66" height="22" rx="11" fill="rgba(16,185,129,0.16)" stroke="rgba(16,185,129,0.45)"/>
+  <text x="599" y="103" class="sans" font-size="11.5" font-weight="700" fill="#6ee7b7">Natural</text>
+  <text x="664" y="103" class="mono" font-size="11" fill="#8b95a7">68 WPM · 84ms dwell</text>
+
+  <!-- 6 Metric Bars -->
+  <g transform="translate(514, 126)">
+    <!-- Row 1 -->
+    <text x="0" y="10" class="sans" font-size="11" fill="#94a3b8">Dwell Variance</text>
+    <text x="155" y="10" class="mono" font-size="11" fill="#e2e8f0" text-anchor="end">0.96</text>
+    <rect x="0" y="15" width="155" height="5" rx="2.5" fill="#1e293b"/>
+    <rect class="mbar mb1" x="0" y="15" width="149" height="5" rx="2.5" fill="url(#barGreen)"/>
+
+    <text x="177" y="10" class="sans" font-size="11" fill="#94a3b8">Flight Fit</text>
+    <text x="332" y="10" class="mono" font-size="11" fill="#e2e8f0" text-anchor="end">0.91</text>
+    <rect x="177" y="15" width="155" height="5" rx="2.5" fill="#1e293b"/>
+    <rect class="mbar mb2" x="177" y="15" width="141" height="5" rx="2.5" fill="url(#barGreen)"/>
+
+    <!-- Row 2 -->
+    <text x="0" y="44" class="sans" font-size="11" fill="#94a3b8">Timing Entropy</text>
+    <text x="155" y="44" class="mono" font-size="11" fill="#e2e8f0" text-anchor="end">0.92</text>
+    <rect x="0" y="49" width="155" height="5" rx="2.5" fill="#1e293b"/>
+    <rect class="mbar mb3" x="0" y="49" width="143" height="5" rx="2.5" fill="url(#barBlue)"/>
+
+    <text x="177" y="44" class="sans" font-size="11" fill="#94a3b8">Correction Ratio</text>
+    <text x="332" y="44" class="mono" font-size="11" fill="#e2e8f0" text-anchor="end">0.94</text>
+    <rect x="177" y="49" width="155" height="5" rx="2.5" fill="#1e293b"/>
+    <rect class="mbar mb4" x="177" y="49" width="146" height="5" rx="2.5" fill="url(#barGreen)"/>
+
+    <!-- Row 3 -->
+    <text x="0" y="78" class="sans" font-size="11" fill="#94a3b8">Burst Regularity</text>
+    <text x="155" y="78" class="mono" font-size="11" fill="#e2e8f0" text-anchor="end">0.95</text>
+    <rect x="0" y="83" width="155" height="5" rx="2.5" fill="#1e293b"/>
+    <rect class="mbar mb5" x="0" y="83" width="147" height="5" rx="2.5" fill="url(#barGreen)"/>
+
+    <text x="177" y="78" class="sans" font-size="11" fill="#94a3b8">Rollover Rate</text>
+    <text x="332" y="78" class="mono" font-size="11" fill="#e2e8f0" text-anchor="end">0.88</text>
+    <rect x="177" y="83" width="155" height="5" rx="2.5" fill="#1e293b"/>
+    <rect class="mbar mb6" x="177" y="83" width="136" height="5" rx="2.5" fill="url(#barBlue)"/>
+  </g>
+
+  <text x="514" y="246" class="mono" font-size="10.5" fill="#64748b">dwell CV: 0.216 · IKI CV: 0.784 · zero synthetic drops</text>
+
+  <!-- BOTTOM PANEL: ROBOTIC VS HUMANTYPER TIMELINE -->
+  <rect x="18" y="274" width="844" height="138" rx="12" fill="#11161f" stroke="rgba(255,255,255,0.09)"/>
+  <text x="34" y="295" class="sans" font-size="10.5" font-weight="700" fill="#64748b" letter-spacing="0.06em">KEYSTROKE TIMELINE COMPARISON (keyDown → keyUp dwell &amp; flight)</text>
+
+  <!-- Legend -->
+  <rect x="546" y="286" width="10" height="8" rx="2" fill="#3b82f6"/>
+  <text x="560" y="294" class="sans" font-size="10.5" fill="#94a3b8">Normal dwell</text>
+  <rect x="642" y="286" width="10" height="8" rx="2" fill="#f97316"/>
+  <text x="656" y="294" class="sans" font-size="10.5" fill="#94a3b8">Rollover overlap</text>
+  <rect x="752" y="286" width="10" height="8" rx="2" fill="#ef4444"/>
+  <text x="766" y="294" class="sans" font-size="10.5" fill="#94a3b8">Typo / Backspace</text>
+
+  <!-- Row 1: Robotic -->
+  <text x="34" y="328" class="sans" font-size="12" font-weight="600" fill="#94a3b8">Naive sleep()</text>
+  <text x="34" y="343" class="mono" font-size="10.5" fill="#f87171">0.31 · Mechanical</text>
+  <rect x="180" y="314" width="664" height="30" rx="6" fill="#0b0f17" stroke="rgba(255,255,255,0.05)"/>
+  <!-- Uniform mechanical bars -->
+  <g fill="#475569">
+    <rect x="192" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="224" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="256" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="288" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="320" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="352" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="384" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="416" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="448" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="480" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="512" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="544" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="576" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="608" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="640" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="672" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="704" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="736" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="768" y="322" width="14" height="14" rx="2.5"/>
+    <rect x="800" y="322" width="14" height="14" rx="2.5"/>
+  </g>
+
+  <!-- Row 2: HumanTyper -->
+  <text x="34" y="376" class="sans" font-size="12" font-weight="600" fill="#eef2f8">HumanTyper</text>
+  <text x="34" y="391" class="mono" font-size="10.5" fill="#34d399">0.94 · Natural</text>
+  <rect x="180" y="358" width="664" height="38" rx="6" fill="#0b0f17" stroke="rgba(16,185,129,0.22)"/>
+
+  <!-- Realistic staggered bars: bursts, rollover overlaps, typo/backspace, thinking pause -->
+  <g>
+    <!-- Burst 1 with alternating-hand rollover -->
+    <rect x="192" y="365" width="17" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="204" y="378" width="15" height="11" rx="2.5" fill="#f97316"/>
+    <rect x="225" y="365" width="13" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="242" y="365" width="19" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="255" y="378" width="14" height="11" rx="2.5" fill="#f97316"/>
+
+    <!-- Typo + recognition pause + rapid Backspace x2 -->
+    <rect x="284" y="365" width="16" height="11" rx="2.5" fill="#ef4444"/>
+    <rect x="303" y="365" width="14" height="11" rx="2.5" fill="#ef4444"/>
+    <rect x="342" y="378" width="11" height="11" rx="2.5" fill="#f87171"/>
+    <rect x="357" y="378" width="11" height="11" rx="2.5" fill="#f87171"/>
+
+    <!-- Fast recovery burst -->
+    <rect x="382" y="365" width="14" height="11" rx="2.5" fill="#10b981"/>
+    <rect x="392" y="378" width="16" height="11" rx="2.5" fill="#f97316"/>
+    <rect x="415" y="365" width="12" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="434" y="365" width="18" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="460" y="365" width="15" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="470" y="378" width="14" height="11" rx="2.5" fill="#f97316"/>
+    <rect x="492" y="365" width="17" height="11" rx="2.5" fill="#3b82f6"/>
+
+    <!-- Natural semantic thinking pause gap (510..618) -->
+    <line x1="518" y1="377" x2="612" y2="377" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.7"/>
+    <text x="565" y="371" class="mono" font-size="9.5" fill="#fcd34d" text-anchor="middle">thinking pause</text>
+
+    <!-- Burst 2 -->
+    <rect x="622" y="365" width="15" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="633" y="378" width="13" height="11" rx="2.5" fill="#f97316"/>
+    <rect x="654" y="365" width="19" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="680" y="365" width="12" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="699" y="365" width="16" height="11" rx="2.5" fill="#10b981"/>
+    <rect x="710" y="378" width="15" height="11" rx="2.5" fill="#f97316"/>
+    <rect x="733" y="365" width="14" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="756" y="365" width="21" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="786" y="365" width="13" height="11" rx="2.5" fill="#3b82f6"/>
+    <rect x="807" y="365" width="18" height="11" rx="2.5" fill="#10b981"/>
+  </g>
+
+  <!-- Sweeping Playhead -->
+  <line class="playhead" x1="184" y1="312" x2="184" y2="398" stroke="#60a5fa" stroke-width="1.5"/>
+</svg>

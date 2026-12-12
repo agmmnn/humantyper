@@ -1,0 +1,21 @@
+# Swift Package Manager & Xcode
+.build/
+dist/
+.swiftpm/
+Packages/
+Package.resolved
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+
+# macOS
+.DS_Store
+*.swp
+*~
+
+# Local / personal files (never commit)
+rename.sh
+profile.json
+*.local.json
+com.local.*.plist
+*.log

@@ -1,0 +1,96 @@
+name: Release (macOS)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release-macos:
+    name: Build & Publish macOS Universal Release
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve version tag
+        id: version
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Building release for ${TAG}"
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Run unit tests
+        run: swift test --parallel
+
+      - name: Build arm64 (Apple Silicon)
+        run: |
+          swift build -c release --arch arm64
+          mkdir -p dist/arm64
+          BIN_DIR="$(swift build -c release --arch arm64 --show-bin-path)"
+          cp "${BIN_DIR}/humantyper" dist/arm64/humantyper
+          chmod +x dist/arm64/humantyper
+          lipo -info dist/arm64/humantyper
+
+      - name: Build x86_64 (Intel)
+        run: |
+          swift build -c release --arch x86_64
+          mkdir -p dist/x86_64
+          BIN_DIR="$(swift build -c release --arch x86_64 --show-bin-path)"
+          cp "${BIN_DIR}/humantyper" dist/x86_64/humantyper
+          chmod +x dist/x86_64/humantyper
+          lipo -info dist/x86_64/humantyper
+
+      - name: Create Universal binary & release archives
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          mkdir -p dist/universal
+
+          lipo -create dist/arm64/humantyper dist/x86_64/humantyper -output dist/universal/humantyper
+          chmod +x dist/universal/humantyper
+          lipo -info dist/universal/humantyper
+
+          # Smoke-test the universal binary
+          dist/universal/humantyper --version
+          dist/universal/humantyper --text "Release smoke test." --profile developer --layout us --seed 1 --dry-run --json > /dev/null
+
+          # Package tarballs with docs and launchd template
+          for arch in universal arm64 x86_64; do
+            STAGE="dist/humantyper-${TAG}-macos-${arch}"
+            mkdir -p "$STAGE/examples"
+            cp "dist/${arch}/humantyper" "$STAGE/"
+            cp README.md LICENSE "$STAGE/"
+            cp examples/launchd.plist.template "$STAGE/examples/"
+            tar -C dist -czf "dist/humantyper-${TAG}-macos-${arch}.tar.gz" "humantyper-${TAG}-macos-${arch}"
+          done
+
+          (cd dist && shasum -a 256 *.tar.gz > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: "HumanTyper ${{ steps.version.outputs.tag }}"
+          generate_release_notes: true
+          files: |
+            dist/humantyper-*-macos-universal.tar.gz
+            dist/humantyper-*-macos-arm64.tar.gz
+            dist/humantyper-*-macos-x86_64.tar.gz
+            dist/SHA256SUMS.txt
