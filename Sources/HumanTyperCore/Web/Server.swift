@@ -80,14 +80,24 @@ public final class HumanTyperServer {
     }
 
     public func start() {
+        startBackground(printBanner: true)
+        dispatchMain()
+    }
+
+    public func startBackground(printBanner: Bool = false, onReady: (() -> Void)? = nil) {
         listener.stateUpdateHandler = { [weak self] state in
             guard let self = self else { return }
             switch state {
             case .ready:
-                self.printStartupBanner()
+                if printBanner {
+                    self.printStartupBanner()
+                }
+                onReady?()
             case .failed(let err):
                 fputs("Server error: \(err)\n", stderr)
-                exit(1)
+                if printBanner {
+                    exit(1)
+                }
             default:
                 break
             }
@@ -98,7 +108,13 @@ public final class HumanTyperServer {
         }
 
         listener.start(queue: networkQueue)
-        dispatchMain()
+    }
+
+    public func stop() {
+        stateLock.lock()
+        activeControl?.cancel(reason: "Server stopped")
+        stateLock.unlock()
+        listener.cancel()
     }
 
     private func printStartupBanner() {
@@ -151,7 +167,7 @@ public final class HumanTyperServer {
                 let bodyStart = headerRange.upperBound
                 let headerText = String(data: headerData, encoding: .utf8) ?? ""
                 let contentLength = Self.parseContentLength(from: headerText)
-                let currentBodyCount = acc.count - bodyStart
+                let currentBodyCount = acc.endIndex - bodyStart
 
                 if currentBodyCount >= contentLength {
                     let bodyData = acc[bodyStart..<(bodyStart + contentLength)]
@@ -292,9 +308,6 @@ public final class HumanTyperServer {
         if let requestedName = req.profile, !requestedName.isEmpty,
            let loaded = try? ProfileStore.load(namedOrPath: requestedName) {
             resolvedProfile = loaded
-            stateLock.lock()
-            activeProfileName = loaded.name
-            stateLock.unlock()
         } else {
             resolvedProfile = ProfileStore.loadDefaultProfile()
         }
@@ -334,63 +347,76 @@ public final class HumanTyperServer {
             return
         }
 
+        let control = DispatchControl()
         stateLock.lock()
         if isTyping {
             stateLock.unlock()
             sendError(on: conn, status: "409 Conflict", message: "A typing job is already in progress")
             return
         }
+        isTyping = true
+        completedEvents = 0
+        totalEvents = 0
+        lastError = nil
+        activeControl = control
+        stateLock.unlock()
 
         let config = buildConfig(from: req)
         let schedule = TypingScheduler(config: config).generate(for: req.text)
         let delaySec = max(0, min(15, req.delay ?? 0.0))
         let useSafety = req.safetyGuard ?? true
 
-        let control = DispatchControl()
-        isTyping = true
-        completedEvents = 0
+        stateLock.lock()
         totalEvents = schedule.stats.totalEvents
-        lastError = nil
-        activeControl = control
+        if let profName = config.profile?.name {
+            activeProfileName = profName
+        }
+        let cancelledDuringSetup = control.isCancelled
+        if cancelledDuringSetup {
+            isTyping = false
+            activeControl = nil
+        }
         stateLock.unlock()
 
-        typingQueue.async { [weak self] in
-            guard let self = self else { return }
-            if delaySec > 0 {
-                let targetNs = DispatchTime.now().uptimeNanoseconds &+ UInt64(delaySec * 1_000_000_000.0)
-                while DispatchTime.now().uptimeNanoseconds < targetNs {
-                    if control.isCancelled { break }
-                    usleep(20_000)
+        if !cancelledDuringSetup {
+            typingQueue.async { [weak self] in
+                guard let self = self else { return }
+                if delaySec > 0 {
+                    let targetNs = DispatchTime.now().uptimeNanoseconds &+ UInt64(delaySec * 1_000_000_000.0)
+                    while DispatchTime.now().uptimeNanoseconds < targetNs {
+                        if control.isCancelled { break }
+                        usleep(20_000)
+                    }
                 }
-            }
 
-            if !control.isCancelled {
-                let dispatcher = EventDispatcher()
-                let guardObj = useSafety ? SafetyGuard(stopOnEscape: true, stopOnAppSwitch: true) : nil
-                do {
-                    try dispatcher.dispatch(schedule, control: control, safetyGuard: guardObj) { done, total in
+                if !control.isCancelled {
+                    let dispatcher = EventDispatcher()
+                    let guardObj = useSafety ? SafetyGuard(stopOnEscape: true, stopOnAppSwitch: true) : nil
+                    do {
+                        try dispatcher.dispatch(schedule, control: control, safetyGuard: guardObj) { done, total in
+                            self.stateLock.lock()
+                            self.completedEvents = done
+                            self.totalEvents = total
+                            self.stateLock.unlock()
+                        }
+                    } catch DispatchError.cancelled(let reason) {
+                        if reason != "Stopped by user" {
+                            self.stateLock.lock()
+                            self.lastError = reason
+                            self.stateLock.unlock()
+                        }
+                    } catch {
                         self.stateLock.lock()
-                        self.completedEvents = done
-                        self.totalEvents = total
+                        self.lastError = "\(error)"
                         self.stateLock.unlock()
                     }
-                } catch DispatchError.cancelled(let reason) {
-                    if reason != "Stopped by user" {
-                        self.stateLock.lock()
-                        self.lastError = reason
-                        self.stateLock.unlock()
-                    }
-                } catch {
-                    self.stateLock.lock()
-                    self.lastError = "\(error)"
-                    self.stateLock.unlock()
                 }
-            }
 
-            self.stateLock.lock()
-            self.isTyping = false
-            self.activeControl = nil
-            self.stateLock.unlock()
+                self.stateLock.lock()
+                self.isTyping = false
+                self.activeControl = nil
+                self.stateLock.unlock()
+            }
         }
 
         let resp = SendResponsePayload(
@@ -478,7 +504,7 @@ public final class HumanTyperServer {
         """
         var responseData = Data(header.utf8)
         responseData.append(body)
-        conn.send(content: responseData, completion: .contentProcessed { _ in
+        conn.send(content: responseData, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { _ in
             conn.cancel()
         })
     }

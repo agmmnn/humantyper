@@ -1,7 +1,7 @@
 import Foundation
 import HumanTyperCore
 
-private let appVersion = "1.0.0"
+private let appVersion = "1.0.1"
 
 struct CLIOptions {
     var subcommand: String? = nil
