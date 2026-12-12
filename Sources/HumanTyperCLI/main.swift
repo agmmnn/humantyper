@@ -49,7 +49,7 @@ func printUsage() {
     OPTIONS:
       -p, --port <uint16>        Server port for `serve` (default: 8765)
       --no-qr                    Disable ASCII QR code output in `serve` mode
-      --profile <name|path>      Built-in (developer, casual, fast-touch, hunt-and-peck),
+      --profile <name|path>      Built-in (developer, relaxed-dev, casual, fast-touch, hunt-and-peck),
                                  saved profile name, or path to a JSON profile
       --layout <auto|us|tr-q|uk|de>
                                  Keyboard layout (default: auto-detect active macOS input source)

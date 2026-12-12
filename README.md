@@ -32,7 +32,7 @@ HumanTyper injects realistic macOS keyboard events (`CGEvent` with native `CGKey
 
 - **Zero External Dependencies:** Single compiled Swift binary powered by native macOS `CoreGraphics`, `Carbon`, `Network.framework`, and `CoreImage`.
 - **Web Calibration Studio (`/calibrate`):** Type a 60-second sample in your browser to extract your own personal **dwell time, IKI distribution, rollover rate, typo rate, and bigram latency map** into reusable JSON profiles.
-- **4 Built-in HCI Profiles:** Ready out of the box (`developer`, `casual`, `fast-touch`, `hunt-and-peck`) modeled after CHI 2018 typing clusters.
+- **5 Built-in HCI Profiles:** Ready out of the box (`developer`, `relaxed-dev` empirically measured from 1,015 real keystrokes, `casual`, `fast-touch`, `hunt-and-peck`).
 - **Built-in Cadence Telemetry:** Preview any schedule (`--dry-run` or Web UI **Preview**) with real-time scores for *Dwell Variance*, *Flight Fit*, *Timing Entropy*, *Correction Ratio*, *Burst Regularity*, and *Rollover Rate*.
 - **Multi-Layout + Auto-Detection:** Automatically reads macOS's active input source (`TISCopyCurrentKeyboardInputSource`) with full physical keycode & modifier maps for **US QWERTY**, **Turkish Q (ISO + Option layer)**, **British (UK ISO)**, and **German QWERTZ (ISO)**.
 - **Safety Guard + Pause / Resume:** Automatically halts typing if you press **`Esc`** or switch applications, cleanly releasing any held modifiers (`Shift` / `Option`).
@@ -155,6 +155,7 @@ humantyper calibrate --from keystrokes.jsonl --name personal
 | Profile | Speed | Median Dwell | Rollover | Characteristics |
 | :--- | :---: | :---: | :---: | :--- |
 | `developer` | ~68 WPM | 84 ms | 28% | Balanced touch-typing with code-block pauses and delayed corrections |
+| `relaxed-dev` *(measured)* | ~48 WPM | 89 ms | 9% | Empirically measured from a real 1,015-keystroke coding session (80 real bigrams; also in [examples/profiles/relaxed-dev.humantyper.json](examples/profiles/relaxed-dev.humantyper.json)) |
 | `casual` | ~48 WPM | 92 ms | 12% | Relaxed everyday cadence with sentence-boundary pauses |
 | `fast-touch` | ~94 WPM | 74 ms | 46% | Skilled touch typist with crisp dwell and frequent alternating-hand rollover |
 | `hunt-and-peck` | ~32 WPM | 104 ms | 2% | Deliberate cadence with near-zero rollover and wider IKI variance |

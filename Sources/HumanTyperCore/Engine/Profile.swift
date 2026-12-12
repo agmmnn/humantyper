@@ -126,7 +126,40 @@ public enum BuiltinProfiles {
         isBuiltin: true
     )
 
-    public static let all: [TypingProfile] = [developer, casual, fastTouch, huntAndPeck]
+    public static let relaxedDev = TypingProfile(
+        name: "relaxed-dev",
+        description: "Empirically measured developer cadence (real session, 1,015 keystrokes, 80 bigrams, ~48 WPM).",
+        keystrokeCount: 1015,
+        medianDwellMs: 88.6,
+        dwellSigma: 0.32,
+        medianIKIMs: 249.0,
+        ikiSigma: 0.55,
+        estimatedWPM: 48.2,
+        rolloverRate: 0.089,
+        typoRate: 0.035,
+        thinkFactor: 1.0,
+        bigramMedianIKIMs: [
+            " (": 726.9, " =": 517.7, " d": 395.9, " o": 593.5, " p": 408.4,
+            " s": 261.1, "(\"": 605.1, "()": 182.8, "(r": 651.2, ", ": 312.0,
+            ".b": 478.9, ".c": 488.0, ".g": 418.3, ".i": 403.8, ".r": 582.1,
+            ".s": 448.2, ".t": 434.0, "00": 183.9, "= ": 237.6, "=>": 403.2,
+            "> ": 463.9, "ac": 241.8, "ar": 156.1, "at": 170.0, "aw": 169.9,
+            "bo": 150.9, "ce": 146.1, "cl": 154.8, "co": 137.5, "cr": 227.9,
+            "d ": 159.3, "d.": 206.6, "de": 214.5, "dy": 278.0, "ec": 245.1,
+            "el": 167.9, "er": 95.9, "es": 254.4, "et": 132.7, "ew": 330.9,
+            "ex": 248.3, "ge": 184.6, "he": 146.0, "hm": 231.6, "id": 195.8,
+            "in": 171.2, "it": 396.7, "iv": 566.7, "js": 138.7, "ke": 193.7,
+            "li": 186.3, "ll": 141.2, "m.": 242.4, "ma": 156.1, "n(": 842.1,
+            "nc": 142.7, "ne": 111.3, "ns": 59.5, "od": 528.4, "ol": 199.0,
+            "on": 167.8, "pa": 117.8, "pe": 491.5, "pm": 200.2, "ra": 163.8,
+            "re": 108.2, "rs": 324.0, "se": 162.9, "sk": 516.3, "so": 95.0,
+            "st": 120.0, "t ": 140.3, "t(": 779.3, "te": 296.7, "th": 194.6,
+            "to": 169.8, "ut": 151.9, "v1": 537.2, "ve": 172.3, "w ": 689.7
+        ],
+        isBuiltin: true
+    )
+
+    public static let all: [TypingProfile] = [developer, relaxedDev, casual, fastTouch, huntAndPeck]
 
     public static func named(_ name: String) -> TypingProfile? {
         let lowered = name.lowercased()

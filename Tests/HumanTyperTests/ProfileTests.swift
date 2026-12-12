@@ -29,8 +29,10 @@ final class ProfileTests: XCTestCase {
     }
 
     func testBuiltinProfilesAreAllPresent() {
-        XCTAssertEqual(BuiltinProfiles.all.count, 4)
+        XCTAssertEqual(BuiltinProfiles.all.count, 5)
         XCTAssertNotNil(BuiltinProfiles.named("developer"))
+        XCTAssertNotNil(BuiltinProfiles.named("relaxed-dev"))
+        XCTAssertEqual(BuiltinProfiles.named("relaxed-dev")?.bigramMedianIKIMs.count, 80)
         XCTAssertNotNil(BuiltinProfiles.named("casual"))
         XCTAssertNotNil(BuiltinProfiles.named("fast-touch"))
         XCTAssertNotNil(BuiltinProfiles.named("hunt-and-peck"))
