@@ -44,6 +44,7 @@ public final class HumanTyperServer {
     private let port: UInt16
     private let defaultLayout: KeyboardLayoutKind?
     private let showQR: Bool
+    private let webRootURL: URL?
     private let listener: NWListener
     private let networkQueue = DispatchQueue(label: "humantyper.server.network", qos: .userInitiated)
     private let typingQueue = DispatchQueue(label: "humantyper.server.typing", qos: .userInteractive)
@@ -56,16 +57,41 @@ public final class HumanTyperServer {
     private var activeControl: DispatchControl? = nil
     private var activeProfileName: String
 
+    public static var defaultWebRootDirectory: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent(".config", isDirectory: true)
+            .appendingPathComponent("humantyper", isDirectory: true)
+            .appendingPathComponent("www", isDirectory: true)
+    }
+
+    public static func resolveWebRoot(_ url: URL) -> URL? {
+        let resolved = url.resolvingSymlinksInPath().standardizedFileURL
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: resolved.path, isDirectory: &isDir), isDir.boolValue else {
+            return nil
+        }
+        return resolved
+    }
+
     public init(
         port: UInt16 = 8765,
         defaultLayout: KeyboardLayoutKind? = nil,
         defaultProfile: TypingProfile? = nil,
-        showQR: Bool = true
+        showQR: Bool = true,
+        webRoot: URL? = nil,
+        autoDiscoverWebRoot: Bool = true
     ) throws {
         self.port = port
         self.defaultLayout = defaultLayout
         self.showQR = showQR
         self.activeProfileName = defaultProfile?.name ?? ProfileStore.loadDefaultProfile().name
+        if let explicit = webRoot {
+            self.webRootURL = Self.resolveWebRoot(explicit)
+        } else if autoDiscoverWebRoot {
+            self.webRootURL = Self.resolveWebRoot(Self.defaultWebRootDirectory)
+        } else {
+            self.webRootURL = nil
+        }
 
         guard let nwPort = NWEndpoint.Port(rawValue: port) else {
             throw NSError(
@@ -131,6 +157,9 @@ public final class HumanTyperServer {
         print("  Bonjour  : http://\(hostName):\(port)")
         print("  Layout   : \(detected.rawValue)\(defaultLayout == nil ? " (auto-detected)" : "")")
         print("  Profile  : \(activeProfileName)")
+        if let root = webRootURL {
+            print("  Web Root : \(root.path)")
+        }
         print("  Access   : \(trusted ? "Granted" : "Missing — run `humantyper --open-settings`")")
 
         if showQR && isatty(STDOUT_FILENO) != 0, let lanIP = ips.first {
@@ -269,7 +298,118 @@ public final class HumanTyperServer {
             handleImportProfile(body: body, on: conn)
 
         default:
+            if (method == "GET" || method == "HEAD"),
+               !path.hasPrefix("/api/"),
+               webRootURL != nil {
+                handleStaticFile(rawPath: rawPath, headOnly: method == "HEAD", on: conn)
+            } else {
+                sendError(on: conn, status: "404 Not Found", message: "Not Found")
+            }
+        }
+    }
+
+    private func handleStaticFile(rawPath: String, headOnly: Bool, on conn: NWConnection) {
+        guard let rootURL = webRootURL else {
             sendError(on: conn, status: "404 Not Found", message: "Not Found")
+            return
+        }
+
+        let pathPart: String
+        let queryPart: String?
+        if let qIdx = rawPath.firstIndex(of: "?") {
+            pathPart = String(rawPath[..<qIdx])
+            queryPart = String(rawPath[rawPath.index(after: qIdx)...])
+        } else {
+            pathPart = rawPath
+            queryPart = nil
+        }
+
+        guard let decoded = pathPart.removingPercentEncoding,
+              !decoded.contains("\0") else {
+            sendError(on: conn, status: "400 Bad Request", message: "Invalid path")
+            return
+        }
+
+        let trimmed = decoded.hasPrefix("/") ? String(decoded.dropFirst()) : decoded
+        guard !trimmed.isEmpty else {
+            sendError(on: conn, status: "404 Not Found", message: "Not Found")
+            return
+        }
+
+        // Block dotfiles/hidden segments (e.g. .git, .env, .DS_Store) and raw traversal segments
+        let segments = trimmed.split(separator: "/", omittingEmptySubsequences: true)
+        for seg in segments {
+            if seg == ".." || seg == "." || seg.hasPrefix(".") {
+                sendError(on: conn, status: "403 Forbidden", message: "Forbidden")
+                return
+            }
+        }
+
+        let rootPrefix = rootURL.path.hasSuffix("/") ? rootURL.path : rootURL.path + "/"
+        var targetURL = rootURL.appendingPathComponent(trimmed).resolvingSymlinksInPath().standardizedFileURL
+
+        guard targetURL.path == rootURL.path || targetURL.path.hasPrefix(rootPrefix) else {
+            sendError(on: conn, status: "403 Forbidden", message: "Forbidden")
+            return
+        }
+
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: targetURL.path, isDirectory: &isDir) else {
+            sendError(on: conn, status: "404 Not Found", message: "Not Found")
+            return
+        }
+
+        if isDir.boolValue {
+            if !pathPart.hasSuffix("/") {
+                let location = pathPart + "/" + (queryPart.map { "?\($0)" } ?? "")
+                sendRedirect(on: conn, location: location)
+                return
+            }
+            targetURL = targetURL.appendingPathComponent("index.html").resolvingSymlinksInPath().standardizedFileURL
+            guard targetURL.path.hasPrefix(rootPrefix),
+                  FileManager.default.fileExists(atPath: targetURL.path, isDirectory: &isDir),
+                  !isDir.boolValue else {
+                sendError(on: conn, status: "404 Not Found", message: "Not Found")
+                return
+            }
+        }
+
+        let maxStaticBytes = 50 * 1024 * 1024
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: targetURL.path),
+           let fileSize = attrs[.size] as? Int,
+           fileSize > maxStaticBytes {
+            sendError(on: conn, status: "413 Payload Too Large", message: "File exceeds 50 MB limit")
+            return
+        }
+
+        guard let data = try? Data(contentsOf: targetURL) else {
+            sendError(on: conn, status: "500 Internal Server Error", message: "Failed to read file")
+            return
+        }
+
+        let mime = Self.mimeType(forPathExtension: targetURL.pathExtension)
+        sendResponse(on: conn, status: "200 OK", contentType: mime, body: data, headOnly: headOnly)
+    }
+
+    private static func mimeType(forPathExtension ext: String) -> String {
+        switch ext.lowercased() {
+        case "html", "htm": return "text/html; charset=utf-8"
+        case "json", "map": return "application/json; charset=utf-8"
+        case "js", "mjs":   return "application/javascript; charset=utf-8"
+        case "css":         return "text/css; charset=utf-8"
+        case "svg":         return "image/svg+xml"
+        case "png":         return "image/png"
+        case "jpg", "jpeg": return "image/jpeg"
+        case "webp":        return "image/webp"
+        case "gif":         return "image/gif"
+        case "ico":         return "image/x-icon"
+        case "woff2":       return "font/woff2"
+        case "woff":        return "font/woff"
+        case "txt", "md":   return "text/plain; charset=utf-8"
+        case "csv":         return "text/csv; charset=utf-8"
+        case "xml":         return "application/xml; charset=utf-8"
+        case "wasm":        return "application/wasm"
+        default:            return "application/octet-stream"
         }
     }
 
@@ -490,7 +630,21 @@ public final class HumanTyperServer {
         sendResponse(on: conn, status: status, contentType: "application/json; charset=utf-8", body: data)
     }
 
-    private func sendResponse(on conn: NWConnection, status: String, contentType: String, body: Data) {
+    private func sendRedirect(on conn: NWConnection, location: String) {
+        let header = """
+        HTTP/1.1 302 Found\r
+        Location: \(location)\r
+        Content-Length: 0\r
+        Cache-Control: no-store\r
+        Connection: close\r
+        \r\n
+        """
+        conn.send(content: Data(header.utf8), contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { _ in
+            conn.cancel()
+        })
+    }
+
+    private func sendResponse(on conn: NWConnection, status: String, contentType: String, body: Data, headOnly: Bool = false) {
         let header = """
         HTTP/1.1 \(status)\r
         Content-Type: \(contentType)\r
@@ -503,7 +657,9 @@ public final class HumanTyperServer {
         \r\n
         """
         var responseData = Data(header.utf8)
-        responseData.append(body)
+        if !headOnly {
+            responseData.append(body)
+        }
         conn.send(content: responseData, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { _ in
             conn.cancel()
         })

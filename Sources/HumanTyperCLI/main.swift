@@ -1,12 +1,13 @@
 import Foundation
 import HumanTyperCore
 
-private let appVersion = "1.0.1"
+private let appVersion = "1.0.2"
 
 struct CLIOptions {
     var subcommand: String? = nil
     var port: UInt16 = 8765
     var noQR: Bool = false
+    var webRoot: String? = nil
     var calibrateFrom: String? = nil
     var calibrateName: String = "personal"
     var calibrateOut: String? = nil
@@ -34,7 +35,7 @@ func printUsage() {
 
     USAGE:
       humantyper                                  Start Web & Mobile PWA Studio (default port 8765)
-      humantyper serve [--port 8765] [--layout auto|us|tr-q|uk|de] [--profile <name|path>] [--no-qr]
+      humantyper serve [--port 8765] [--layout auto|us|tr-q|uk|de] [--profile <name|path>] [--web-root <dir>] [--no-qr]
       humantyper profiles
       humantyper calibrate [--from <keystrokes.jsonl>] [--name personal] [--out <path>]
       humantyper --text "Hello world!" [options]
@@ -48,6 +49,8 @@ func printUsage() {
 
     OPTIONS:
       -p, --port <uint16>        Server port for `serve` (default: 8765)
+      --web-root <dir>           Serve custom static web apps alongside Studio & /api/*
+                                 (auto-mounts ~/.config/humantyper/www if present)
       --no-qr                    Disable ASCII QR code output in `serve` mode
       --profile <name|path>      Built-in (developer, relaxed-dev, casual, fast-touch, hunt-and-peck),
                                  saved profile name, or path to a JSON profile
@@ -99,6 +102,9 @@ func parseArgs(_ args: [String]) -> CLIOptions {
         case "-p", "--port":
             i += 1
             if i < args.count, let v = UInt16(args[i]) { opts.port = v }
+        case "--web-root":
+            i += 1
+            if i < args.count { opts.webRoot = args[i] }
         case "--from":
             i += 1
             if i < args.count { opts.calibrateFrom = args[i] }
@@ -269,15 +275,28 @@ func runMain() {
         }
     }
 
+    func resolveWebRootOption() -> URL? {
+        guard let raw = opts.webRoot else { return nil }
+        let expanded = (raw as NSString).expandingTildeInPath
+        let url = URL(fileURLWithPath: expanded)
+        guard let resolved = HumanTyperServer.resolveWebRoot(url) else {
+            fputs("Invalid --web-root '\(raw)': directory does not exist.\n", stderr)
+            exit(1)
+        }
+        return resolved
+    }
+
     func startStudioServer() -> Never {
         let explicitLayout = opts.layoutArg == "auto" ? nil : resolveLayout(opts.layoutArg)
         let profile = resolveProfile(opts.profileArg)
+        let explicitWebRoot = resolveWebRootOption()
         do {
             let server = try HumanTyperServer(
                 port: opts.port,
                 defaultLayout: explicitLayout,
                 defaultProfile: profile,
-                showQR: !opts.noQR
+                showQR: !opts.noQR,
+                webRoot: explicitWebRoot
             )
             server.start()
         } catch {

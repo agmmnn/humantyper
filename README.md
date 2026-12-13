@@ -37,6 +37,7 @@ HumanTyper injects realistic macOS keyboard events (`CGEvent` with native `CGKey
 - **Multi-Layout + Auto-Detection:** Automatically reads macOS's active input source (`TISCopyCurrentKeyboardInputSource`) with full physical keycode & modifier maps for **US QWERTY**, **Turkish Q (ISO + Option layer)**, **British (UK ISO)**, and **German QWERTZ (ISO)**.
 - **Safety Guard + Pause / Resume:** Automatically halts typing if you press **`Esc`** or switch applications, cleanly releasing any held modifiers (`Shift` / `Option`).
 - **LAN Mobile PWA + Terminal QR Code:** Run `humantyper serve` and scan the terminal QR code from your phone to type onto your Mac over local Wi-Fi—with **Send**, **Pause / Resume**, and **Stop**.
+- **Custom Static Companion Apps (`--web-root` / `~/.config/humantyper/www`):** Mount any local HTML/JS/JSON folder or symlink alongside Studio & `/api/*` on the same port—zero CORS, single server, with directory index resolution and path-traversal protection.
 
 ---
 
@@ -207,6 +208,23 @@ See [docs/science.md](docs/science.md) for the mathematical and HCI foundations 
 | `POST` | `/api/calibrate` | Extract & optionally save a `TypingProfile` from browser keystroke samples |
 | `POST` | `/api/profiles/import` | Import a `TypingProfile` JSON |
 | `DELETE` | `/api/profiles/:name` | Delete a saved custom profile |
+| `GET`/`HEAD` | `/*` *(optional)* | Static companion app files from `--web-root` or `~/.config/humantyper/www` (if present) |
+
+### Serving Custom Companion Web Apps (Single Port, Zero CORS)
+
+If you have a custom local web app (such as a teleprompter, demo script runner, or QA dashboard) that calls HumanTyper's `/api/send`, `/api/status`, and `/api/stop` endpoints, you can serve it directly from HumanTyper on the same port—no second HTTP server or CORS setup required:
+
+```bash
+# Option 1: Auto-discover on every launch (works with zero CLI flags / launchd)
+mkdir -p ~/.config/humantyper
+ln -s /path/to/your/web-app ~/.config/humantyper/www
+humantyper serve
+
+# Option 2: Pass an explicit directory per run
+humantyper serve --web-root /path/to/your/web-app
+```
+
+HumanTyper's built-in Studio (`/`) and REST endpoints (`/api/*`) always remain available, while any other `GET`/`HEAD` path resolves safely inside your mounted directory (with automatic directory trailing-slash redirects, `index.html` lookup, hidden dotfile blocking, and symlink-safe path-traversal protection).
 
 ---
 
